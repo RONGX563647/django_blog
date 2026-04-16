@@ -8,6 +8,16 @@ from .lightrag_service import (
     query_document,
     clear_data,
 )
+from .models import (
+    UserProfile, Honor, Strength, Project, CarouselProject,
+    QuickLink, SkillRadar, SocialLink, RepoLink, TimelineEvent, SiteConfig
+)
+from .serializers import (
+    UserProfileSerializer, ProjectSerializer, CarouselProjectSerializer,
+    QuickLinkSerializer, SkillRadarSerializer, SocialLinkSerializer,
+    RepoLinkSerializer, TimelineEventSerializer, SiteConfigSerializer
+)
+
 
 class LightRAGInsertView(APIView):
     permission_classes = [AllowAny]
@@ -28,6 +38,7 @@ class LightRAGInsertView(APIView):
                 {'error': str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
 
 class LightRAGQueryView(APIView):
     permission_classes = [AllowAny]
@@ -58,6 +69,7 @@ class LightRAGQueryView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+
 class LightRAGClearView(APIView):
     permission_classes = [AllowAny]
     
@@ -70,6 +82,7 @@ class LightRAGClearView(APIView):
                 {'error': str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
 
 class LightRAGStatusView(APIView):
     permission_classes = [AllowAny]
@@ -87,3 +100,157 @@ class LightRAGStatusView(APIView):
                 'status': 'error',
                 'message': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class ProfileView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        profile = UserProfile.objects.first()
+        if not profile:
+            return Response(
+                {'code': 404, 'message': 'Profile not found', 'data': None},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        serializer = UserProfileSerializer(profile)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+    
+    def put(self, request):
+        profile = UserProfile.objects.first()
+        if not profile:
+            profile = UserProfile.objects.create(**request.data)
+            serializer = UserProfileSerializer(profile)
+            return Response({'code': 200, 'message': 'created', 'data': serializer.data})
+        serializer = UserProfileSerializer(profile, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({'code': 200, 'message': 'updated', 'data': serializer.data})
+        return Response({'code': 400, 'message': 'Validation error', 'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProjectListView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        projects = Project.objects.filter(is_visible=True)
+        serializer = ProjectSerializer(projects, many=True)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+
+class ProjectDetailView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request, pk):
+        try:
+            project = Project.objects.get(pk=pk, is_visible=True)
+            serializer = ProjectSerializer(project)
+            return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+        except Project.DoesNotExist:
+            return Response({'code': 404, 'message': 'Project not found', 'data': None}, status=status.HTTP_404_NOT_FOUND)
+
+
+class CarouselView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        carousel = CarouselProject.objects.all()
+        serializer = CarouselProjectSerializer(carousel, many=True)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+
+class QuickLinksView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        links = QuickLink.objects.all()
+        serializer = QuickLinkSerializer(links, many=True)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+
+class SkillsView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        skills = SkillRadar.objects.all()
+        serializer = SkillRadarSerializer(skills, many=True)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+
+class SocialLinksView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        links = SocialLink.objects.all()
+        serializer = SocialLinkSerializer(links, many=True)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+
+class RepoLinksView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        links = RepoLink.objects.all()
+        serializer = RepoLinkSerializer(links, many=True)
+        data = {item['key']: item['url'] for item in serializer.data}
+        return Response({'code': 200, 'message': 'success', 'data': data})
+
+
+class TimelineView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        events = TimelineEvent.objects.all()
+        serializer = TimelineEventSerializer(events, many=True)
+        main_timeline = [e for e in serializer.data if e['timeline_type'] == 'main']
+        tech_timeline = [e for e in serializer.data if e['timeline_type'] == 'tech']
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': {
+                'main': main_timeline,
+                'tech': tech_timeline
+            }
+        })
+
+
+class SiteConfigView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        config = SiteConfig.objects.first()
+        if not config:
+            return Response({'code': 404, 'message': 'Site config not found', 'data': None}, status=status.HTTP_404_NOT_FOUND)
+        serializer = SiteConfigSerializer(config)
+        return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+
+class ConfigView(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        profile = UserProfile.objects.first()
+        projects = Project.objects.filter(is_visible=True)
+        carousel = CarouselProject.objects.all()
+        quick_links = QuickLink.objects.all()
+        skills = SkillRadar.objects.all()
+        social_links = SocialLink.objects.all()
+        repo_links = RepoLink.objects.all()
+        timeline_events = TimelineEvent.objects.all()
+        site_config = SiteConfig.objects.first()
+        
+        data = {
+            'profile': UserProfileSerializer(profile).data if profile else None,
+            'projects': ProjectSerializer(projects, many=True).data,
+            'carousel_projects': CarouselProjectSerializer(carousel, many=True).data,
+            'quick_links': QuickLinkSerializer(quick_links, many=True).data,
+            'skills': SkillRadarSerializer(skills, many=True).data,
+            'social_links': SocialLinkSerializer(social_links, many=True).data,
+            'repo_links': {item['key']: item['url'] for item in RepoLinkSerializer(repo_links, many=True).data},
+            'timeline': {
+                'main': TimelineEventSerializer([e for e in timeline_events if e.timeline_type == 'main'], many=True).data,
+                'tech': TimelineEventSerializer([e for e in timeline_events if e.timeline_type == 'tech'], many=True).data,
+            },
+            'site_config': SiteConfigSerializer(site_config).data if site_config else None,
+        }
+        
+        return Response({'code': 200, 'message': 'success', 'data': data})
