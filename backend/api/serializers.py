@@ -20,7 +20,7 @@ class StrengthSerializer(serializers.ModelSerializer):
 class UserProfileSerializer(serializers.ModelSerializer):
     honors = HonorSerializer(many=True, read_only=True)
     strengths = StrengthSerializer(many=True, read_only=True)
-    
+
     class Meta:
         model = UserProfile
         fields = [
@@ -29,6 +29,19 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'courses', 'resume_pdf', 'resume_filename', 'honors', 'strengths',
             'created_at', 'updated_at'
         ]
+        extra_kwargs = {
+            'nickname': {'required': False, 'allow_blank': True},
+            'title': {'required': False, 'allow_blank': True},
+            'bio': {'required': False, 'allow_blank': True},
+            'location': {'required': False, 'allow_blank': True},
+            'email': {'required': False, 'allow_blank': True},
+            'phone': {'required': False, 'allow_blank': True},
+            'school': {'required': False, 'allow_blank': True},
+            'major': {'required': False, 'allow_blank': True},
+            'education_period': {'required': False, 'allow_blank': True},
+            'avatar': {'required': False},
+            'resume_pdf': {'required': False},
+        }
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -90,6 +103,15 @@ class SiteConfigSerializer(serializers.ModelSerializer):
             'footer_copyright', 'footer_slogan', 'nav_links',
             'giscus_config', 'category_videos', 'created_at', 'updated_at'
         ]
+        extra_kwargs = {
+            'name': {'required': False, 'allow_blank': True},
+            'title': {'required': False, 'allow_blank': True},
+            'description': {'required': False, 'allow_blank': True},
+            'url': {'required': False, 'allow_blank': True},
+            'footer_copyright': {'required': False, 'allow_blank': True},
+            'footer_slogan': {'required': False, 'allow_blank': True},
+            'blog_bg_image': {'required': False, 'allow_blank': True},
+        }
 
 
 class ConfigSerializer(serializers.Serializer):

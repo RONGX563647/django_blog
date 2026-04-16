@@ -104,24 +104,61 @@ class LightRAGStatusView(APIView):
 
 class ProfileView(APIView):
     permission_classes = [AllowAny]
-    
+
     def get(self, request):
         profile = UserProfile.objects.first()
         if not profile:
-            return Response(
-                {'code': 404, 'message': 'Profile not found', 'data': None},
-                status=status.HTTP_404_NOT_FOUND
-            )
+            # 返回空模板数据，让前端可以创建新的 profile
+            default_data = {
+                'nickname': '',
+                'title': '',
+                'greeting': '你好，我是',
+                'avatar': None,
+                'bio': '',
+                'sub_bio': '',
+                'location': '',
+                'email': '',
+                'phone': '',
+                'school': '',
+                'major': '',
+                'education_period': '',
+                'courses': '',
+                'resume_pdf': None,
+                'resume_filename': '',
+                'honors': [],
+                'strengths': [],
+            }
+            return Response({'code': 200, 'message': 'empty', 'data': default_data})
         serializer = UserProfileSerializer(profile)
         return Response({'code': 200, 'message': 'success', 'data': serializer.data})
-    
+
     def put(self, request):
         profile = UserProfile.objects.first()
+        data = request.data.copy()
+
+        # 为必填字段提供默认值（如果为空）
+        defaults = {
+            'nickname': data.get('nickname') or '用户',
+            'title': data.get('title') or '职位',
+            'bio': data.get('bio') or '个人简介',
+            'location': data.get('location') or '未知',
+            'email': data.get('email') or 'user@example.com',
+            'phone': data.get('phone') or '未知',
+            'school': data.get('school') or '未知学校',
+            'major': data.get('major') or '未知专业',
+            'education_period': data.get('education_period') or '未知',
+        }
+        for key, default in defaults.items():
+            if not data.get(key):
+                data[key] = default
+
         if not profile:
-            profile = UserProfile.objects.create(**request.data)
-            serializer = UserProfileSerializer(profile)
-            return Response({'code': 200, 'message': 'created', 'data': serializer.data})
-        serializer = UserProfileSerializer(profile, data=request.data, partial=True)
+            serializer = UserProfileSerializer(data=data)
+            if serializer.is_valid():
+                profile = serializer.save()
+                return Response({'code': 200, 'message': 'created', 'data': UserProfileSerializer(profile).data})
+            return Response({'code': 400, 'message': 'Validation error', 'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = UserProfileSerializer(profile, data=data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response({'code': 200, 'message': 'updated', 'data': serializer.data})
@@ -215,13 +252,59 @@ class TimelineView(APIView):
 
 class SiteConfigView(APIView):
     permission_classes = [AllowAny]
-    
+
     def get(self, request):
         config = SiteConfig.objects.first()
         if not config:
-            return Response({'code': 404, 'message': 'Site config not found', 'data': None}, status=status.HTTP_404_NOT_FOUND)
+            # 返回空模板数据
+            default_data = {
+                'name': '',
+                'title': '',
+                'description': '',
+                'url': '',
+                'locale': 'zh-CN',
+                'favicon': '/1.png',
+                'og_image': '/og-image.png',
+                'avatar': '/1.png',
+                'blog_bg_image': None,
+                'footer_copyright': '',
+                'footer_slogan': '',
+                'nav_links': [],
+                'giscus_config': {},
+                'category_videos': {},
+            }
+            return Response({'code': 200, 'message': 'empty', 'data': default_data})
         serializer = SiteConfigSerializer(config)
         return Response({'code': 200, 'message': 'success', 'data': serializer.data})
+
+    def put(self, request):
+        config = SiteConfig.objects.first()
+        data = request.data.copy()
+
+        # 为必填字段提供默认值（如果为空）
+        defaults = {
+            'name': data.get('name') or '我的网站',
+            'title': data.get('title') or '个人博客',
+            'description': data.get('description') or '这是一个个人博客网站',
+            'url': data.get('url') or 'https://example.com',
+            'footer_copyright': data.get('footer_copyright') or 'Copyright',
+            'footer_slogan': data.get('footer_slogan') or '记录生活，分享知识',
+        }
+        for key, default in defaults.items():
+            if not data.get(key):
+                data[key] = default
+
+        if not config:
+            serializer = SiteConfigSerializer(data=data)
+            if serializer.is_valid():
+                config = serializer.save()
+                return Response({'code': 200, 'message': 'created', 'data': SiteConfigSerializer(config).data})
+            return Response({'code': 400, 'message': 'Validation error', 'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = SiteConfigSerializer(config, data=data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({'code': 200, 'message': 'updated', 'data': serializer.data})
+        return Response({'code': 400, 'message': 'Validation error', 'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ConfigView(APIView):
