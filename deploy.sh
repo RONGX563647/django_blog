@@ -1,5 +1,5 @@
 #!/bin/bash
-# Deploy script for the blog
+# Deploy script for the blog backend
 
 set -e
 
@@ -15,7 +15,7 @@ echo "=== Saving images ==="
 docker save $(docker-compose images -q) > images.tar
 
 echo "=== Uploading to server ==="
-scp -P $SERVER_PORT images.tar docker-compose.yml backend frontend $SERVER_USER@$SERVER_HOST:$DEPLOY_PATH
+scp -P $SERVER_PORT images.tar docker-compose.yml backend $SERVER_USER@$SERVER_HOST:$DEPLOY_PATH
 
 echo "=== Deploying on server ==="
 ssh -p $SERVER_PORT $SERVER_USER@$SERVER_HOST << EOF
@@ -31,5 +31,4 @@ echo "=== Cleanup local ==="
 rm images.tar
 
 echo "=== Deploy completed ==="
-echo "Frontend: http://111.230.60.71"
 echo "Backend API: http://111.230.60.71:8000"
