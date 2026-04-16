@@ -3,3 +3,9 @@ djangorestframework>=3.14,<4.0
 django-cors-headers>=4.0,<5.0
 pytz>=2024.1
 gunicorn>=21.0
+
+lightrag-hku>=0.1.0
+openai>=1.0.0
+tiktoken>=0.5.0
+neo4j>=5.0.0
+networkx>=3.0
